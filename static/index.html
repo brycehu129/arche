@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>材料价格对比系统</title>
+<style>
+:root {
+  --bg: #f5f7fa; --card: #fff; --border: #e2e8f0;
+  --primary: #4f46e5; --primary-hover: #4338ca;
+  --danger: #ef4444; --success: #22c55e; --warn: #f59e0b;
+  --text: #1e293b; --text2: #64748b;
+  --highlight-bg: #fef3c7; --match-bg: #dcfce7;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Microsoft YaHei","PingFang SC",sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+h1 { text-align: center; margin-bottom: 8px; font-size: 1.8rem; }
+.subtitle { text-align: center; color: var(--text2); margin-bottom: 32px; }
+
+/* Upload */
+.upload-area { background: var(--card); border: 2px dashed var(--border); border-radius: 12px; padding: 40px; text-align: center; margin-bottom: 32px; transition: border-color .2s; }
+.upload-area:hover { border-color: var(--primary); }
+.upload-row { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+.upload-item { flex: 1; min-width: 250px; max-width: 400px; }
+.upload-item label { display: block; padding: 24px; border: 2px dashed var(--border); border-radius: 8px; cursor: pointer; transition: all .2s; background: var(--bg); }
+.upload-item label:hover { border-color: var(--primary); background: #eef2ff; }
+.upload-item label .icon { font-size: 2rem; margin-bottom: 8px; }
+.upload-item label .name { font-weight: 600; }
+.upload-item label .hint { font-size: .85rem; color: var(--text2); }
+.upload-item input[type=file] { display: none; }
+.file-chosen { color: var(--primary); font-weight: 600; font-size: .9rem; margin-top: 4px; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 28px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: 600; transition: all .2s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn-sm { padding: 6px 14px; font-size: .85rem; border-radius: 6px; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); }
+.tab { padding: 12px 24px; cursor: pointer; font-weight: 600; color: var(--text2); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; user-select: none; }
+.tab:hover { color: var(--primary); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 99px; font-size: .75rem; padding: 0 6px; margin-left: 6px; color: #fff; font-weight: 700; }
+.badge-blue { background: var(--primary); }
+.badge-green { background: var(--success); }
+.badge-orange { background: var(--warn); }
+.tab-panel { display: none; padding: 24px 0; }
+.tab-panel.active { display: block; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+th { background: #f1f5f9; padding: 12px 14px; text-align: left; font-size: .85rem; color: var(--text2); position: sticky; top: 0; white-space: nowrap; }
+td { padding: 10px 14px; border-top: 1px solid var(--border); font-size: .9rem; }
+tr:hover td { background: #f8fafc; }
+tr.row-matched td { background: var(--match-bg) !important; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable::after { content: "⇅"; margin-left: 4px; opacity: .4; font-size: .75rem; }
+th.sortable.asc::after { content: "↑"; opacity: 1; }
+th.sortable.desc::after { content: "↓"; opacity: 1; }
+.name-link { color: var(--primary); cursor: pointer; text-decoration: none; }
+.name-link:hover { text-decoration: underline; }
+tr.highlight td { background: var(--highlight-bg) !important; }
+tr.row-flash td { animation: flash-row .8s ease; }
+@keyframes flash-row { 0%,100%{ background: inherit; } 50%{ background: #c7d2fe; } }
+
+.diff-indicator { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.diff-ok { background: var(--success); }
+.diff-bad { background: var(--danger); }
+
+/* Search + Pagination bar */
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar input[type=text] { padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; outline: none; min-width: 260px; }
+.toolbar input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.1); }
+.toolbar .info { color: var(--text2); font-size: .85rem; margin-left: auto; }
+.pagination { display: flex; align-items: center; gap: 6px; margin-top: 14px; justify-content: center; }
+.pagination button { padding: 6px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: .85rem; transition: all .15s; }
+.pagination button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.pagination button:disabled { opacity: .4; cursor: not-allowed; }
+.pagination button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pagination .page-info { font-size: .85rem; color: var(--text2); }
+
+/* Expand rows in matched tab */
+.expand-toggle { cursor: pointer; user-select: none; }
+.expand-toggle::before { content: "▶"; display: inline-block; margin-right: 6px; font-size: .7rem; transition: transform .2s; }
+.expand-toggle.open::before { transform: rotate(90deg); }
+tr.sub-row { display: none; }
+tr.sub-row.visible { display: table-row; }
+tr.sub-row td { background: #f8fafc; font-size: .85rem; color: var(--text2); padding: 0; }
+tr.sub-row td .sub-label { font-weight: 600; color: var(--text); margin-right: 4px; }
+.sub-table { width: 100%; border-collapse: collapse; box-shadow: none; background: transparent; }
+.sub-table th { background: #eef2ff; padding: 6px 12px; font-size: .78rem; }
+.sub-table td { padding: 8px 12px; border-top: 1px solid var(--border); font-size: .84rem; }
+.jump-link { color: var(--primary); cursor: pointer; text-decoration: underline; font-size: .85rem; margin-left: 12px; }
+.jump-link:hover { color: var(--primary-hover); }
+
+/* Match card for manual matching */
+.match-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; transition: all .2s; }
+.match-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.match-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.match-excel-name { font-weight: 700; font-size: 1.05rem; }
+.match-excel-detail { color: var(--text2); font-size: .85rem; }
+.candidate-list { display: flex; flex-direction: column; gap: 6px; }
+.candidate-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all .15s; }
+.candidate-item:hover { border-color: var(--primary); background: #eef2ff; }
+.candidate-item.selected { border-color: var(--primary); background: #e0e7ff; }
+.candidate-info { flex: 1; }
+.candidate-name { font-weight: 600; }
+.candidate-spec { color: var(--text2); font-size: .85rem; }
+.candidate-score { font-size: .8rem; color: var(--text2); margin-left: 12px; }
+.score-bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--primary); }
+.search-box { position: relative; margin-bottom: 10px; }
+.search-box input { width: 100%; padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; outline: none; }
+.search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.1); }
+
+/* Stats & loading */
+.loading { text-align: center; padding: 40px; color: var(--text2); }
+.spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.stat-card { flex: 1; min-width: 180px; background: var(--card); border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.stat-card .label { font-size: .85rem; color: var(--text2); }
+.stat-card .value { font-size: 1.6rem; font-weight: 700; }
+.stat-card .value.green { color: var(--success); }
+.stat-card .value.orange { color: var(--warn); }
+.stat-card .value.red { color: var(--danger); }
+.hidden { display: none !important; }
+.table-wrap { overflow-x: auto; border-radius: 8px; }
+
+/* Match modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.modal { background: var(--card); border-radius: 12px; width: 700px; max-width: 95vw; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.modal-header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-header h3 { font-size: 1.1rem; }
+.modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text2); padding: 4px 8px; border-radius: 4px; }
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 18px 24px; overflow-y: auto; flex: 1; }
+.modal-info { background: var(--bg); border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: .9rem; }
+.modal-info .mi-label { color: var(--text2); font-size: .8rem; }
+.modal-info .mi-value { font-weight: 600; }
+.modal-search { width: 100%; padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; outline: none; margin-bottom: 12px; }
+.modal-search:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.1); }
+.modal-candidates { display: flex; flex-direction: column; gap: 6px; }
+.modal-candidate { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all .15s; }
+.modal-candidate:hover { border-color: var(--primary); background: #eef2ff; }
+.modal-candidate.selected { border-color: var(--primary); background: #e0e7ff; }
+.modal-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 材料价格对比系统</h1>
+  <p class="subtitle">上传 PDF 材料信息表与 Excel 工程用料表，自动匹配 & 价格对比</p>
+
+  <!-- Upload -->
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-row">
+      <div class="upload-item">
+        <label for="pdfInput"><div class="icon">📄</div><div class="name">PDF 材料信息表</div><div class="hint">点击选择或拖拽 PDF 文件</div></label>
+        <input type="file" id="pdfInput" accept=".pdf">
+        <div class="file-chosen" id="pdfName"></div>
+      </div>
+      <div class="upload-item">
+        <label for="excelInput"><div class="icon">📊</div><div class="name">Excel 工程用料表</div><div class="hint">点击选择或拖拽 Excel 文件</div></label>
+        <input type="file" id="excelInput" accept=".xlsx,.xls">
+        <div class="file-chosen" id="excelName"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="uploadBtn" disabled>🔍 开始解析与匹配</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div class="stats" id="statsBar"></div>
+    <div class="tabs">
+      <div class="tab active" data-tab="pdf">📄 PDF 数据 <span class="badge badge-blue" id="pdfCount">0</span></div>
+      <div class="tab" data-tab="excel">📊 Excel 数据 <span class="badge badge-blue" id="excelCount">0</span></div>
+      <div class="tab" data-tab="matched">✅ 匹配结果 <span class="badge badge-green" id="matchedCount">0</span></div>
+    </div>
+
+    <!-- Tab 1: PDF Data -->
+    <div class="tab-panel active" id="panel-pdf">
+      <div class="toolbar">
+        <input type="text" id="pdfSearch" placeholder="🔍 搜索材料名称、规格...">
+        <div class="info" id="pdfInfo"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>材料名称</th><th>规格及型号</th><th>单位</th><th>含税价</th><th>除税价</th><th class="sortable" data-sort="pdf-status" onclick="togglePdfSort()">匹配关联</th></tr></thead>
+          <tbody id="pdfBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pdfPagination"></div>
+    </div>
+
+    <!-- Tab 2: Excel Data -->
+    <div class="tab-panel" id="panel-excel">
+      <div class="toolbar">
+        <input type="text" id="excelSearch" placeholder="🔍 搜索名称及规格...">
+        <div class="info" id="excelInfo"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>名称及规格</th><th>单位</th><th>数量</th><th>市场价</th><th>合计</th><th class="sortable" data-sort="excel-status" onclick="toggleExcelSort()">匹配关联</th></tr></thead>
+          <tbody id="excelBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="excelPagination"></div>
+    </div>
+
+    <!-- Tab 3: Matched Results -->
+    <div class="tab-panel" id="panel-matched">
+      <div class="toolbar">
+        <input type="text" id="matchSearch" placeholder="🔍 搜索匹配项...">
+        <label style="font-size:.85rem;color:var(--text2);display:flex;align-items:center;gap:4px;">
+          <input type="checkbox" id="diffOnly"> 仅显示价差项
+        </label>
+        <button class="btn btn-sm btn-primary" onclick="exportExcel()" style="margin-left:8px;">📥 导出 Excel</button>
+        <div class="info" id="matchInfo"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:30px;"></th>
+              <th>项目名称</th>
+              <th>规格型号</th>
+              <th>信息价</th>
+              <th>市场价</th>
+              <th>价差</th>
+              <th>状态</th>
+              <th style="width:80px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="matchedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 4: Unmatched (removed, handled via modal in Excel tab) -->
+  </div>
+
+  <!-- Match Modal -->
+  <div id="matchModal" class="modal-overlay hidden" onclick="if(event.target===this)closeMatchModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">选择匹配的 PDF 材料</h3>
+        <button class="modal-close" onclick="closeMatchModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-info" id="modalExcelInfo"></div>
+        <input type="text" class="modal-search" id="modalSearch" placeholder="🔍 搜索 PDF 材料名称、规格...">
+        <div class="modal-candidates" id="modalCandidates"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" onclick="closeMatchModal()">取消</button>
+        <button class="btn btn-sm btn-primary" id="modalConfirmBtn" disabled onclick="confirmModalMatch()">✅ 确认匹配</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loadingEl" class="loading hidden">
+    <div class="spinner"></div>
+    <p style="margin-top:12px;">正在解析文件并匹配，请稍候…</p>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const PAGE_SIZE = 50;
+let DATA = null;
+let pdfPage = 1, excelPage = 1, pdfFilter = '', excelFilter = '', matchFilter = '', diffOnly = false;
+let pdfSortStatus = 0, excelSortStatus = 0; // 0=none, 1=matched-first, 2=unmatched-first
+
+// ── Helpers ──
+function esc(s) { return s ? String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+
+function getMatchedPdfIndices() {
+  if (!DATA) return new Set();
+  return new Set(DATA.matched.map(m => m.pdf_idx));
+}
+function getMatchedExcelIndices() {
+  if (!DATA) return new Set();
+  return new Set(DATA.matched.map(m => m.excel_idx));
+}
+function getMatchedPdfMap() {
+  if (!DATA) return new Map();
+  const m = new Map();
+  DATA.matched.forEach((item, idx) => m.set(item.pdf_idx, idx));
+  return m;
+}
+function getMatchedExcelMap() {
+  if (!DATA) return new Map();
+  const m = new Map();
+  DATA.matched.forEach((item, idx) => m.set(item.excel_idx, idx));
+  return m;
+}
+function togglePdfSort() {
+  pdfSortStatus = (pdfSortStatus + 1) % 3;
+  const th = document.querySelector('th[data-sort="pdf-status"]');
+  th.className = 'sortable' + (pdfSortStatus === 1 ? ' desc' : pdfSortStatus === 2 ? ' asc' : '');
+  pdfPage = 1; renderPDF();
+}
+function toggleExcelSort() {
+  excelSortStatus = (excelSortStatus + 1) % 3;
+  const th = document.querySelector('th[data-sort="excel-status"]');
+  th.className = 'sortable' + (excelSortStatus === 1 ? ' desc' : excelSortStatus === 2 ? ' asc' : '');
+  excelPage = 1; renderExcel();
+}
+function jumpToMatch(matchIdx) {
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  $$('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('.tab[data-tab="matched"]').classList.add('active');
+  $('#panel-matched').classList.add('active');
+  matchFilter = ''; diffOnly = false;
+  $('#matchSearch').value = ''; $('#diffOnly').checked = false;
+  renderMatched();
+  setTimeout(() => {
+    const mainRow = document.querySelector(`tr[data-midx="${matchIdx}"]`);
+    if (mainRow) { mainRow.scrollIntoView({ behavior: 'smooth', block: 'center' }); mainRow.classList.add('row-flash'); setTimeout(() => mainRow.classList.remove('row-flash'), 1000); }
+  }, 50);
+}
+
+// ── File inputs ──
+$('#pdfInput').addEventListener('change', e => { $('#pdfName').textContent = e.target.files[0]?.name || ''; checkReady(); });
+$('#excelInput').addEventListener('change', e => { $('#excelName').textContent = e.target.files[0]?.name || ''; checkReady(); });
+function checkReady() { $('#uploadBtn').disabled = !($('#pdfInput').files.length && $('#excelInput').files.length); }
+
+// ── Upload ──
+$('#uploadBtn').addEventListener('click', async () => {
+  const fd = new FormData();
+  fd.append('pdf', $('#pdfInput').files[0]);
+  fd.append('excel', $('#excelInput').files[0]);
+  $('#uploadArea').classList.add('hidden');
+  $('#loadingEl').classList.remove('hidden');
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    DATA = data;
+    render();
+  } catch (e) { alert('请求失败: ' + e.message); }
+  finally { $('#loadingEl').classList.add('hidden'); $('#uploadArea').classList.remove('hidden'); }
+});
+
+// ── Tabs ──
+document.addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  $$('.tab-panel').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  $(`#panel-${tab.dataset.tab}`).classList.add('active');
+});
+
+// ── Search / Filter ──
+$('#pdfSearch').addEventListener('input', e => { pdfFilter = e.target.value.toLowerCase(); pdfPage = 1; renderPDF(); });
+$('#excelSearch').addEventListener('input', e => { excelFilter = e.target.value.toLowerCase(); excelPage = 1; renderExcel(); });
+$('#matchSearch').addEventListener('input', e => { matchFilter = e.target.value.toLowerCase(); renderMatched(); });
+$('#diffOnly').addEventListener('change', e => { diffOnly = e.target.checked; renderMatched(); });
+
+// ── Render All ──
+function render() {
+  if (!DATA) return;
+  $('#results').classList.remove('hidden');
+  renderStats(); renderPDF(); renderExcel(); renderMatched();
+}
+
+function renderStats() {
+  const m = DATA.matched.length, u = DATA.unmatched.length;
+  const priceDiffs = DATA.matched.filter(r => !r.price_match).length;
+  $('#statsBar').innerHTML = `
+    <div class="stat-card"><div class="label">PDF 材料总数</div><div class="value">${DATA.pdf_rows.length}</div></div>
+    <div class="stat-card"><div class="label">Excel 条目</div><div class="value">${DATA.excel_rows.length}</div></div>
+    <div class="stat-card"><div class="label">已匹配</div><div class="value green">${m}</div></div>
+    <div class="stat-card"><div class="label">待匹配</div><div class="value orange">${u}</div></div>
+    <div class="stat-card"><div class="label">价格差异</div><div class="value red">${priceDiffs}</div></div>`;
+  $('#pdfCount').textContent = DATA.pdf_rows.length;
+  $('#excelCount').textContent = DATA.excel_rows.length;
+  $('#matchedCount').textContent = m;
+}
+
+// ── PDF Table (Tab 1) ──
+function renderPDF() {
+  const matched = getMatchedPdfIndices();
+  const matchMap = getMatchedPdfMap();
+  let rows = DATA.pdf_rows.map((r, i) => ({ ...r, _idx: i }));
+  if (pdfFilter) rows = rows.filter(r => (r.name + r.spec).toLowerCase().includes(pdfFilter));
+  if (pdfSortStatus === 1) rows.sort((a, b) => (matched.has(b._idx) ? 1 : 0) - (matched.has(a._idx) ? 1 : 0));
+  else if (pdfSortStatus === 2) rows.sort((a, b) => (matched.has(a._idx) ? 1 : 0) - (matched.has(b._idx) ? 1 : 0));
+  const total = rows.length, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (pdfPage > pages) pdfPage = pages;
+  const start = (pdfPage - 1) * PAGE_SIZE, slice = rows.slice(start, start + PAGE_SIZE);
+  $('#pdfInfo').textContent = `共 ${total} 条，第 ${pdfPage}/${pages} 页`;
+  $('#pdfBody').innerHTML = slice.map((r, i) => {
+    const isMatched = matched.has(r._idx);
+    const mIdx = matchMap.get(r._idx);
+    const nameHtml = isMatched
+      ? `<a class="name-link" onclick="jumpToMatch(${mIdx})">${esc(r.name)}</a>`
+      : esc(r.name);
+    return `<tr id="pdf-row-${r._idx}" class="${isMatched ? 'row-matched' : ''}">
+      <td>${start + i + 1}</td><td>${nameHtml}</td><td>${esc(r.spec)}</td>
+      <td>${esc(r.unit)}</td><td>${r.price_with_tax ?? '-'}</td><td>${r.price_no_tax ?? '-'}</td>
+      <td>${isMatched ? '<span style="color:var(--success);font-weight:600;">✅ 已匹配</span>' : ''}</td>
+    </tr>`;
+  }).join('');
+  renderPagination('pdfPagination', pdfPage, pages, p => { pdfPage = p; renderPDF(); });
+}
+// ── Excel Table (Tab 2) ──
+function renderExcel() {
+  const matched = getMatchedExcelIndices();
+  const matchMap = getMatchedExcelMap();
+  let rows = DATA.excel_rows.map((r, i) => ({ ...r, _idx: i }));
+  if (excelFilter) rows = rows.filter(r => r.name_spec.toLowerCase().includes(excelFilter));
+  if (excelSortStatus === 1) rows.sort((a, b) => (matched.has(b._idx) ? 1 : 0) - (matched.has(a._idx) ? 1 : 0));
+  else if (excelSortStatus === 2) rows.sort((a, b) => (matched.has(a._idx) ? 1 : 0) - (matched.has(b._idx) ? 1 : 0));
+  const total = rows.length, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (excelPage > pages) excelPage = pages;
+  const start = (excelPage - 1) * PAGE_SIZE, slice = rows.slice(start, start + PAGE_SIZE);
+  $('#excelInfo').textContent = `共 ${total} 条，第 ${excelPage}/${pages} 页`;
+  $('#excelBody').innerHTML = slice.map((r, i) => {
+    const isMatched = matched.has(r._idx);
+    const mIdx = matchMap.get(r._idx);
+    const nameHtml = isMatched
+      ? `<a class="name-link" onclick="jumpToMatch(${mIdx})">${esc(r.name_spec)}</a>`
+      : esc(r.name_spec);
+    const statusHtml = isMatched
+      ? `<a class="name-link" onclick="jumpToMatch(${mIdx})" style="color:var(--success);font-weight:600;">✅ 已匹配</a>`
+      : `<button class="btn btn-sm btn-primary open-match-btn" style="padding:3px 10px;font-size:.78rem;" data-eidx="${r._idx}">🔗 匹配</button>`;
+    return `<tr id="excel-row-${r._idx}" class="${isMatched ? 'row-matched' : ''}">
+      <td>${start + i + 1}</td><td>${nameHtml}</td><td>${esc(r.unit)}</td>
+      <td>${r.quantity ?? '-'}</td><td>${r.market_price ?? '-'}</td><td>${r.total ?? '-'}</td>
+      <td>${statusHtml}</td>
+    </tr>`;
+  }).join('');
+  renderPagination('excelPagination', excelPage, pages, p => { excelPage = p; renderExcel(); });
+}
+
+// ── Pagination ──
+function renderPagination(elId, current, totalPages, onChange) {
+  if (totalPages <= 1) { $(`#${elId}`).innerHTML = ''; return; }
+  let html = `<button ${current<=1?'disabled':''} onclick="void 0" data-pg="${current-1}">‹ 上一页</button>`;
+  const range = getPageRange(current, totalPages);
+  for (const p of range) {
+    if (p === '...') html += `<span style="padding:0 4px;">…</span>`;
+    else html += `<button class="${p===current?'active':''}" data-pg="${p}">${p}</button>`;
+  }
+  html += `<button ${current>=totalPages?'disabled':''} data-pg="${current+1}">下一页 ›</button>`;
+  html += `<span class="page-info">共 ${totalPages} 页</span>`;
+  const el = $(`#${elId}`);
+  el.innerHTML = html;
+  el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled && b.dataset.pg) onChange(+b.dataset.pg); };
+}
+function getPageRange(cur, total) {
+  if (total <= 7) return Array.from({length:total},(_,i)=>i+1);
+  const r = [];
+  r.push(1);
+  if (cur > 3) r.push('...');
+  for (let i = Math.max(2,cur-1); i <= Math.min(total-1,cur+1); i++) r.push(i);
+  if (cur < total-2) r.push('...');
+  r.push(total);
+  return r;
+}
+
+// ── Matched Table (Tab 3) ──
+function renderMatched() {
+  const items = getFilteredMatched();
+  $('#matchInfo').textContent = `共 ${items.length} 条`;
+  const tbody = $('#matchedBody');
+  tbody.innerHTML = items.map((r, idx) => {
+    const diffColor = r.price_diff === 0 ? 'inherit' : r.price_diff > 0 ? 'var(--danger)' : 'var(--success)';
+    const diffStr = r.price_diff != null ? (r.price_diff > 0 ? '+' : '') + r.price_diff : '-';
+    const cls = r.price_match ? '' : 'highlight';
+    const stLabel = r.price_match
+      ? '<span class="diff-indicator diff-ok"></span>一致'
+      : '<span class="diff-indicator diff-bad"></span>差异';
+    return `<tr class="${cls}" data-midx="${idx}">
+      <td><span class="expand-toggle" data-midx="${idx}"></span></td>
+      <td>${esc(r.excel_row.name_spec)}</td>
+      <td>${esc(r.pdf_row.spec)}</td>
+      <td>${r.pdf_row.price_no_tax ?? '-'}</td>
+      <td>${r.excel_row.market_price ?? '-'}</td>
+      <td style="color:${diffColor};font-weight:600;">${diffStr}</td>
+      <td>${stLabel}</td>
+      <td><button class="btn btn-sm btn-danger unmatch-btn" style="padding:4px 10px;font-size:.78rem;white-space:nowrap;" data-midx="${idx}">取消匹配</button></td>
+    </tr>
+    <tr class="sub-row" data-parent="${idx}">
+      <td colspan="8" style="padding:0;">
+        <table class="sub-table">
+          <thead><tr><th>来源</th><th>名称</th><th>规格型号</th><th>单位</th><th>价格1</th><th>价格2</th><th>其他</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="sub-label">📄 PDF</span></td>
+              <td>${esc(r.pdf_row.name)}</td>
+              <td>${esc(r.pdf_row.spec)}</td>
+              <td>${esc(r.pdf_row.unit)}</td>
+              <td>含税价: ${r.pdf_row.price_with_tax ?? '-'}</td>
+              <td>除税价: ${r.pdf_row.price_no_tax ?? '-'}</td>
+              <td>序号: ${esc(r.pdf_row.seq)}</td>
+              <td><span class="jump-link" onclick="jumpTo('pdf',${r.pdf_idx})">→ 查看原始行</span></td>
+            </tr>
+            <tr>
+              <td><span class="sub-label">📊 Excel</span></td>
+              <td>${esc(r.excel_row.name_spec)}</td>
+              <td>-</td>
+              <td>${esc(r.excel_row.unit)}</td>
+              <td>市场价: ${r.excel_row.market_price ?? '-'}</td>
+              <td>合计: ${r.excel_row.total ?? '-'}</td>
+              <td>数量: ${r.excel_row.quantity ?? '-'}</td>
+              <td><span class="jump-link" onclick="jumpTo('excel',${r.excel_idx})">→ 查看原始行</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// Unmatch: cancel a matched item
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('.unmatch-btn');
+  if (!btn) return;
+  const idx = +btn.dataset.midx;
+  const items = getFilteredMatched();
+  const item = items[idx];
+  if (!item) return;
+  if (!confirm(`确定取消「${item.excel_row.name_spec}」的匹配关系吗？`)) return;
+  // Delete saved mapping if exists
+  try {
+    await fetch('/api/mappings/' + encodeURIComponent(item.excel_row.name_spec), { method: 'DELETE' });
+  } catch (err) { /* ignore */ }
+  // Find and remove from DATA.matched
+  const realIdx = DATA.matched.indexOf(item);
+  if (realIdx !== -1) {
+    const removed = DATA.matched.splice(realIdx, 1)[0];
+    // Re-run auto_match candidates for this excel row from all pdf rows
+    const candidates = DATA.pdf_rows.map((r, i) => {
+      const q = removed.excel_row.name_spec.toLowerCase();
+      const p = (r.name + r.spec).toLowerCase();
+      const score = p.includes(q) || q.includes(r.name.toLowerCase()) ? 0.5 : 0;
+      return { pdf_idx: i, pdf_row: r, score };
+    }).filter(c => c.score > 0).sort((a,b) => b.score - a.score).slice(0, 10);
+    DATA.unmatched.push({ excel_idx: removed.excel_idx, excel_row: removed.excel_row, candidates });
+  }
+  render();
+});
+
+function getFilteredMatched() {
+  let items = DATA.matched;
+  if (matchFilter) items = items.filter(r => (r.excel_row.name_spec + r.pdf_row.spec).toLowerCase().includes(matchFilter));
+  if (diffOnly) items = items.filter(r => !r.price_match);
+  return items;
+}
+
+async function exportExcel() {
+  const items = getFilteredMatched();
+  if (!items.length) { alert('无匹配数据可导出'); return; }
+  try {
+    const res = await fetch('/api/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows: items })
+    });
+    if (!res.ok) { alert('导出失败'); return; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '匹配结果.xlsx'; a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) { alert('导出失败: ' + e.message); }
+}
+
+// ── Match Modal ──
+let modalExcelIdx = null;
+let modalSelectedPdfIdx = null;
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.open-match-btn');
+  if (!btn) return;
+  const eidx = +btn.dataset.eidx;
+  openMatchModal(eidx);
+});
+
+function openMatchModal(eidx) {
+  modalExcelIdx = eidx;
+  modalSelectedPdfIdx = null;
+  const erow = DATA.excel_rows[eidx];
+  $('#modalTitle').textContent = `为「${erow.name_spec}」选择匹配的 PDF 材料`;
+  $('#modalExcelInfo').innerHTML = `
+    <div class="mi-label">Excel 条目</div>
+    <div class="mi-value">${esc(erow.name_spec)}</div>
+    <div style="margin-top:4px;font-size:.85rem;color:var(--text2);">单位: ${esc(erow.unit)} | 数量: ${erow.quantity ?? '-'} | 市场价: ${erow.market_price ?? '-'}</div>`;
+  $('#modalSearch').value = '';
+  $('#modalConfirmBtn').disabled = true;
+  renderModalCandidates(erow.name_spec);
+  $('#matchModal').classList.remove('hidden');
+  $('#modalSearch').focus();
+}
+
+function closeMatchModal() {
+  $('#matchModal').classList.add('hidden');
+  modalExcelIdx = null;
+  modalSelectedPdfIdx = null;
+}
+
+$('#modalSearch').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  const erow = DATA.excel_rows[modalExcelIdx];
+  renderModalCandidates(q || erow.name_spec);
+});
+
+function renderModalCandidates(query) {
+  const usedPdf = getMatchedPdfIndices();
+  const q = query.toLowerCase();
+  // Fuzzy: split query into chars and match progressively
+  const chars = q.replace(/\s+/g, '').split('');
+  let scored = DATA.pdf_rows.map((r, i) => {
+    if (usedPdf.has(i)) return null; // skip already matched
+    const target = (r.name + r.spec).toLowerCase();
+    // Exact substring match
+    if (target.includes(q)) return { pdf_idx: i, pdf_row: r, score: 0.95 };
+    // Progressive char match
+    let pos = 0, matched = 0;
+    for (const ch of chars) {
+      const idx = target.indexOf(ch, pos);
+      if (idx !== -1) { matched++; pos = idx + 1; }
+    }
+    const score = chars.length > 0 ? matched / chars.length : 0;
+    return score >= 0.4 ? { pdf_idx: i, pdf_row: r, score: Math.round(score * 100) / 100 } : null;
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
+
+  const container = $('#modalCandidates');
+  if (!scored.length) {
+    container.innerHTML = '<div style="color:var(--text2);padding:14px;text-align:center;">未找到匹配项，请尝试其他关键词</div>';
+    return;
+  }
+  container.innerHTML = scored.map(c => {
+    const pct = Math.round(c.score * 100);
+    return `<div class="modal-candidate" data-pidx="${c.pdf_idx}">
+      <div style="flex:1;">
+        <span style="font-weight:600;">${esc(c.pdf_row.name)}</span>
+        <span style="color:var(--text2);font-size:.85rem;margin-left:6px;">${esc(c.pdf_row.spec)}</span>
+        <span style="color:var(--text2);font-size:.85rem;margin-left:12px;">除税价: ${c.pdf_row.price_no_tax ?? '-'}</span>
+      </div>
+      <div style="font-size:.8rem;color:var(--text2);min-width:50px;text-align:right;"><span class="score-bar" style="width:${pct * 0.6}px;"></span> ${pct}%</div>
+    </div>`;
+  }).join('');
+  modalSelectedPdfIdx = null;
+  $('#modalConfirmBtn').disabled = true;
+}
+
+document.addEventListener('click', e => {
+  const item = e.target.closest('.modal-candidate');
+  if (!item) return;
+  document.querySelectorAll('.modal-candidate').forEach(c => c.classList.remove('selected'));
+  item.classList.add('selected');
+  modalSelectedPdfIdx = +item.dataset.pidx;
+  $('#modalConfirmBtn').disabled = false;
+});
+
+async function confirmModalMatch() {
+  if (modalExcelIdx == null || modalSelectedPdfIdx == null) return;
+  const erow = DATA.excel_rows[modalExcelIdx];
+  const prow = DATA.pdf_rows[modalSelectedPdfIdx];
+  try {
+    await fetch('/api/manual_match', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ excel_name_spec: erow.name_spec, pdf_name: prow.name, pdf_spec: prow.spec })
+    });
+  } catch (err) { alert('保存匹配失败: ' + err.message); return; }
+  const ePrice = erow.market_price || 0, pPrice = prow.price_no_tax || 0;
+  const diff = Math.round((ePrice - pPrice) * 100) / 100;
+  // Remove from unmatched if present
+  const uIdx = DATA.unmatched.findIndex(u => u.excel_idx === modalExcelIdx);
+  if (uIdx !== -1) DATA.unmatched.splice(uIdx, 1);
+  DATA.matched.push({ excel_idx: modalExcelIdx, pdf_idx: modalSelectedPdfIdx, excel_row: erow, pdf_row: prow, source: 'manual', price_match: Math.abs(diff) < 0.01, price_diff: diff });
+  closeMatchModal();
+  render();
+}
+
+// Expand/collapse matched rows
+document.addEventListener('click', e => {
+  const toggle = e.target.closest('.expand-toggle');
+  if (!toggle) return;
+  const idx = toggle.dataset.midx;
+  toggle.classList.toggle('open');
+  const subRow = document.querySelector(`tr.sub-row[data-parent="${idx}"]`);
+  if (subRow) subRow.classList.toggle('visible');
+});
+
+// Jump to PDF/Excel tab and highlight row
+function jumpTo(type, idx) {
+  // Switch tab
+  const tabName = type;
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  $$('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+  $(`#panel-${tabName}`).classList.add('active');
+
+  // Navigate to the right page
+  if (type === 'pdf') {
+    pdfFilter = '';
+    $('#pdfSearch').value = '';
+    const allRows = DATA.pdf_rows;
+    pdfPage = Math.floor(idx / PAGE_SIZE) + 1;
+    renderPDF();
+    setTimeout(() => {
+      const row = document.getElementById(`pdf-row-${idx}`);
+      if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('row-flash'); setTimeout(() => row.classList.remove('row-flash'), 1000); }
+    }, 50);
+  } else {
+    excelFilter = '';
+    $('#excelSearch').value = '';
+    excelPage = Math.floor(idx / PAGE_SIZE) + 1;
+    renderExcel();
+    setTimeout(() => {
+      const row = document.getElementById(`excel-row-${idx}`);
+      if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('row-flash'); setTimeout(() => row.classList.remove('row-flash'), 1000); }
+    }, 50);
+  }
+}
+</script>
+</body>
+</html>
